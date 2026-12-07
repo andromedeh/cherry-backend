@@ -15,3 +15,5 @@ export class CreateShelfDTO{
     @IsUUID()
     bookIds?: string[];
 }
+
+export class UpdateShelfDTO extends CreateShelfDTO {}
