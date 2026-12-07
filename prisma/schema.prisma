@@ -9,34 +9,53 @@ datasource db {
 }
 
 model User {
-  id        Int      @id @default(autoincrement())
+  id        String   @id @default(uuid())
   email     String   @unique
   password  String
   name      String
-  avatar    String?
+  avatarUrl String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  Book      Book[] @relation("UserBooks")
-  Shelf     Shelf[] @relation("UserShelves")
+  Book      Book[]   @relation("UserBooks")
+  Shelf     Shelf[]  @relation("UserShelves")
+}
+
+enum READING_STATUS {
+  WANT_TO_READ
+  READING
+  READ
+  ABANDONED
+  FAVORITED
 }
 
 model Book {
-  id        Int      @id @default(autoincrement())
-  title     String
-  author    String
-  published DateTime
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  userId    Int
-  User      User     @relation("UserBooks", fields: [userId], references: [id])
+  id          String         @id @default(uuid())
+  title       String
+  author      String
+  coverUrl    String?
+  synopsis    String?        @db.Text
+  pages       Int?
+  currentPage Int?           @default(0)
+  rating      Int?           @default(0)
+  status      READING_STATUS @default(WANT_TO_READ)
+  genres      String[]
+  notes       String?        @db.Text
+  startDate   DateTime?
+  finishDate  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  userId      String
+  user        User           @relation("UserBooks", fields: [userId], references: [id], onDelete: Cascade)
+  shelves     Shelf[]
 }
 
 model Shelf {
-  id          Int      @id @default(autoincrement())
-  name        String
+  id          String   @id @default(uuid())
+  name        String   @db.VarChar(50)
   description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  userId      Int
-  User        User     @relation("UserShelves", fields: [userId], references: [id])
+  userId      String
+  user        User     @relation("UserShelves", fields: [userId], references: [id], onDelete: Cascade)
+  books       Book[]
 }
