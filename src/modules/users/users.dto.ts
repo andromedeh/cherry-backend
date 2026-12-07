@@ -19,4 +19,4 @@ export class CreateUserDTO {
   avatarUrl?: string
 }
 
-export class UpdateUserDto extends PartialType(CreateUserDTO) {}
+export class UpdateUserDTO extends PartialType(CreateUserDTO) {}
