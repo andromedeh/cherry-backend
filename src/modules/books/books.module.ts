@@ -1,7 +1,7 @@
-import { Module } from '@nestjs/common';
-import { BooksService } from './books.service';
-import { BooksController } from './books.controller';
-import { PrismaService } from 'src/prisma.service';
+import { Module } from '@nestjs/common'
+import { PrismaService } from 'src/prisma.service'
+import { BooksController } from './books.controller'
+import { BooksService } from './books.service'
 
 @Module({
   controllers: [BooksController],
