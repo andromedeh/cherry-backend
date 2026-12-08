@@ -40,7 +40,7 @@ export class CreateBookDTO {
 
   @IsOptional()
   @IsArray()
-  @IsString()
+  @IsString({ each: true })
   genres?: string[]
 
   @IsOptional()
@@ -57,7 +57,7 @@ export class CreateBookDTO {
 
   @IsOptional()
   @IsArray()
-  @IsUUID()
+  @IsUUID('all', { each: true })
   shelfIds?: string[]
 }
 

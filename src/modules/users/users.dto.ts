@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types'
+import { OmitType, PartialType } from '@nestjs/mapped-types'
 import { IsEmail, IsNotEmpty, IsOptional, IsString, MinLength } from 'class-validator'
 
 export class CreateUserDTO {
@@ -19,4 +19,4 @@ export class CreateUserDTO {
   avatarUrl?: string
 }
 
-export class UpdateUserDTO extends PartialType(CreateUserDTO) {}
+export class UpdateUserDTO extends PartialType(OmitType(CreateUserDTO, ['password'] as const)) {}

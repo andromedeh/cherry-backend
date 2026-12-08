@@ -12,7 +12,7 @@ export class CreateShelfDTO {
 
   @IsOptional()
   @IsArray()
-  @IsUUID()
+  @IsUUID('all', { each: true })
   bookIds?: string[]
 }
 

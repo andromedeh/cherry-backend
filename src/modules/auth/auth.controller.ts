@@ -1,16 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Put } from '@nestjs/common'
+import { Body, Controller, HttpCode, HttpStatus, Post, Put, UseGuards } from '@nestjs/common'
 import type { User } from 'src/generated/prisma/browser'
+import { AuthenticatedUser } from 'src/common/decorators/authenticated-user.decorator'
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard'
 import { CreateUserDTO } from '../users/users.dto'
-import { UsersService } from '../users/users.service'
 import { ChangePasswordDTO, ForgotPasswordDTO, ResetPasswordDTO, SignInDTO } from './auth.dto'
 import { AuthService } from './auth.service'
 
 @Controller('auth')
 export class AuthController {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly usersService: UsersService,
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
   @Post('/signup')
   @HttpCode(HttpStatus.CREATED)
@@ -36,9 +34,10 @@ export class AuthController {
     return this.authService.resetPassword(data.token, data.newPassword)
   }
 
+  @UseGuards(JwtAuthGuard)
   @Put('change-password')
   @HttpCode(HttpStatus.OK)
-  async changePassword(user: User, @Body() data: ChangePasswordDTO) {
-    await this.authService.changePassword(user.id, data)
+  changePassword(@AuthenticatedUser() user: User, @Body() data: ChangePasswordDTO) {
+    return this.authService.changePassword(user.id, data)
   }
 }

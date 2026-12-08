@@ -5,14 +5,17 @@ import { CreateUserDTO, UpdateUserDTO } from './users.dto'
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
-  findAll() {
-    return this.prisma.user.findMany()
-  }
 
   findById(userId: string) {
     return this.prisma.user.findUnique({
-      where: {
-        id: userId,
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatarUrl: true,
+        createdAt: true,
+        updatedAt: true,
       },
     })
   }
@@ -28,22 +31,28 @@ export class UsersService {
   create(data: CreateUserDTO) {
     return this.prisma.user.create({
       data,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatarUrl: true,
+        createdAt: true,
+        updatedAt: true,
+      },
     })
   }
 
   update(userId: string, data: UpdateUserDTO) {
     return this.prisma.user.update({
-      where: {
-        id: userId,
-      },
+      where: { id: userId },
       data,
-    })
-  }
-
-  delete(userId: string) {
-    return this.prisma.user.delete({
-      where: {
-        id: userId,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatarUrl: true,
+        createdAt: true,
+        updatedAt: true,
       },
     })
   }

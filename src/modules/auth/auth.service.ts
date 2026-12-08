@@ -76,7 +76,7 @@ export class AuthService {
       }
 
       const hash = await bcrypt.hash(newPassword, 12)
-      return this.prisma.user.update({
+      await this.prisma.user.update({
         where: {
           id: user.id,
         },
@@ -84,6 +84,7 @@ export class AuthService {
           password: hash,
         },
       })
+      return { message: 'Password reset successfully' }
     } catch (error) {
       console.log(error)
       throw new BadRequestException('Invalid or expired token')
@@ -107,9 +108,11 @@ export class AuthService {
 
     const hash = await bcrypt.hash(data.newPassword, 12)
 
-    return this.prisma.user.update({
+    await this.prisma.user.update({
       where: { id: userId },
       data: { password: hash },
     })
+
+    return { message: 'Password changed successfully' }
   }
 }
