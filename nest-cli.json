@@ -6,8 +6,9 @@
     "deleteOutDir": true,
     "assets": [
       {
-        "include": "**/*.hbs",
-        "outDir": "dist"
+        "include": "modules/mail/templates/**/*",
+        "outDir": "dist/src",
+        "watchAssets": true
       }
     ]
   }

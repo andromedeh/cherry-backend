@@ -55,7 +55,7 @@ export class AuthService {
       purpose: 'password_reset',
     })
 
-    await this.mailService.sendPasswordRequest(user.email, token)
+    await this.mailService.sendPasswordRequest(user.email, user.name, token)
     return {
       message: 'Password request email sent',
     }

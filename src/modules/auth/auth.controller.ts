@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Put, UseGuards } from '@nestjs/common'
-import type { User } from 'src/generated/prisma/browser'
 import { AuthenticatedUser } from 'src/common/decorators/authenticated-user.decorator'
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard'
+import type { User } from 'src/generated/prisma/browser'
 import { CreateUserDTO } from '../users/users.dto'
 import { ChangePasswordDTO, ForgotPasswordDTO, ResetPasswordDTO, SignInDTO } from './auth.dto'
 import { AuthService } from './auth.service'
@@ -16,7 +16,7 @@ export class AuthController {
     return this.authService.signup(data)
   }
 
-  @Post('/signin')
+  @Post('/login')
   @HttpCode(HttpStatus.OK)
   signin(@Body() data: SignInDTO) {
     return this.authService.signin(data)
