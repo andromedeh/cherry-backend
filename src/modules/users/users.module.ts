@@ -1,10 +1,12 @@
-import { Module } from '@nestjs/common';
-import { UsersController } from './users.controller';
-import { UsersService } from './users.service';
-import { PrismaService } from 'src/prisma.service';
+import { Module } from '@nestjs/common'
+import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard'
+import { RequestContextService } from 'src/common/services/request-context.service'
+import { PrismaService } from 'src/prisma.service'
+import { UsersController } from './users.controller'
+import { UsersService } from './users.service'
 
 @Module({
   controllers: [UsersController],
-  providers: [UsersService, PrismaService],
+  providers: [UsersService, PrismaService, JwtAuthGuard, RequestContextService],
 })
 export class UsersModule {}
