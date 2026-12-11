@@ -2,8 +2,7 @@ import { Body, Controller, HttpCode, HttpStatus, Post, Put, UseGuards } from '@n
 import { AuthenticatedUser } from 'src/common/decorators/authenticated-user.decorator'
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard'
 import type { User } from 'src/generated/prisma/browser'
-import { CreateUserDTO } from '../users/users.dto'
-import { ChangePasswordDTO, ForgotPasswordDTO, ResetPasswordDTO, SignInDTO } from './auth.dto'
+import { ChangePasswordDTO, ForgotPasswordDTO, ResetPasswordDTO, SignInDTO, SignUpDTO } from './auth.dto'
 import { AuthService } from './auth.service'
 
 @Controller('auth')
@@ -12,7 +11,7 @@ export class AuthController {
 
   @Post('/signup')
   @HttpCode(HttpStatus.CREATED)
-  signup(@Body() data: CreateUserDTO) {
+  signup(@Body() data: SignUpDTO) {
     return this.authService.signup(data)
   }
 

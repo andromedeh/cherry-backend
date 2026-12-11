@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import * as bcrypt from 'bcrypt'
 import { PrismaService } from 'src/prisma.service'
@@ -16,17 +16,33 @@ export class AuthService {
   ) {}
 
   async signup(data: SignUpDTO) {
+    const normalizedEmail = data.email.trim().toLowerCase()
+    const existingUser = await this.usersService.findByEmail(normalizedEmail)
+
+    if (existingUser) {
+      throw new ConflictException('E-mail já cadastrado!')
+    }
+
     const hash = await bcrypt.hash(data.password, 12)
     const newUser = await this.prisma.user.create({
       data: {
-        ...data,
+        name: data.name.trim(),
+        email: normalizedEmail,
         password: hash,
       },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatarUrl: true,
+      },
     })
+
     return {
       token: this.jwtService.sign({
         sub: newUser.id,
       }),
+      user: newUser,
     }
   }
 
@@ -46,7 +62,7 @@ export class AuthService {
     const user = await this.usersService.findByEmail(email)
 
     if (!user) {
-      throw new NotFoundException('User not found!')
+      throw new NotFoundException('Usuário não encontrado!')
     }
 
     const token = this.jwtService.sign({
@@ -57,7 +73,7 @@ export class AuthService {
 
     await this.mailService.sendPasswordRequest(user.email, user.name, token)
     return {
-      message: 'Password request email sent',
+      message: 'Email de redefinição de senha enviado!',
     }
   }
 
@@ -84,10 +100,10 @@ export class AuthService {
           password: hash,
         },
       })
-      return { message: 'Password reset successfully' }
+      return { message: 'Senha atualizada!' }
     } catch (error) {
       console.log(error)
-      throw new BadRequestException('Invalid or expired token')
+      throw new BadRequestException('Token inválido ou expirado!')
     }
   }
 
@@ -97,13 +113,13 @@ export class AuthService {
     })
 
     if (!user) {
-      throw new NotFoundException('User not found!')
+      throw new NotFoundException('Usuário não encontrado!')
     }
 
     const valid = await bcrypt.compare(data.currentPassword, user.password)
 
     if (!valid) {
-      throw new UnauthorizedException('Current password is not')
+      throw new UnauthorizedException('Senha atual inválida.')
     }
 
     const hash = await bcrypt.hash(data.newPassword, 12)
@@ -113,6 +129,6 @@ export class AuthService {
       data: { password: hash },
     })
 
-    return { message: 'Password changed successfully' }
+    return { message: 'Senha atualizada!' }
   }
 }
