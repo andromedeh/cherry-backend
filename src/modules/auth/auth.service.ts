@@ -35,27 +35,44 @@ export class AuthService {
         name: true,
         email: true,
         avatarUrl: true,
+        isVerified: true,
       },
     })
 
-    return {
-      token: this.jwtService.sign({
+    const activationToken = this.jwtService.sign(
+      {
         sub: newUser.id,
-      }),
+        email: newUser.email,
+        purpose: 'account_activation',
+      },
+      { expiresIn: '24h' },
+    )
+
+    await this.mailService.sendAccountActivation(newUser.email, newUser.name, activationToken)
+
+    return {
+      message: 'Cadastro realizado com sucesso! Ative seu e-mail para acessar a biblioteca.',
       user: newUser,
     }
   }
 
   async signin(data: SignInDTO) {
-    const user = await this.usersService.findByEmail(data.email)
-    if (user && (await bcrypt.compare(data.password, user.password))) {
-      return {
-        token: this.jwtService.sign({
-          sub: user.id,
-        }),
-      }
+    const normalizedEmail = data.email.trim().toLowerCase()
+    const user = await this.usersService.findByEmail(normalizedEmail)
+
+    if (!user || !(await bcrypt.compare(data.password, user.password))) {
+      throw new UnauthorizedException('Credenciais inválidas!')
     }
-    throw new UnauthorizedException('Credenciais inválidas!')
+
+    if (!user.isVerified) {
+      throw new UnauthorizedException('Ative seu e-mail antes de fazer login!')
+    }
+
+    return {
+      token: this.jwtService.sign({
+        sub: user.id,
+      }),
+    }
   }
 
   async forgotPassword(email: string) {
@@ -65,11 +82,14 @@ export class AuthService {
       throw new NotFoundException('Usuário não encontrado!')
     }
 
-    const token = this.jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      purpose: 'password_reset',
-    })
+    const token = this.jwtService.sign(
+      {
+        sub: user.id,
+        email: user.email,
+        purpose: 'password_reset',
+      },
+      { expiresIn: '15m' },
+    )
 
     await this.mailService.sendPasswordRequest(user.email, user.name, token)
     return {
@@ -130,5 +150,23 @@ export class AuthService {
     })
 
     return { message: 'Senha atualizada!' }
+  }
+
+  async confirmEmail(token: string) {
+    try {
+      const payload = this.jwtService.verify(token)
+      if (payload.purpose !== 'account_activation') {
+        throw new BadRequestException('Token inválido.')
+      }
+
+      await this.prisma.user.update({
+        where: { id: payload.sub },
+        data: { isVerified: true },
+      })
+
+      return { message: 'E-mail confirmado com sucesso!' }
+    } catch {
+      throw new BadRequestException('Link de ativação inválido ou expirado.')
+    }
   }
 }

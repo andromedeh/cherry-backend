@@ -39,4 +39,10 @@ export class AuthController {
   changePassword(@AuthenticatedUser() user: User, @Body() data: ChangePasswordDTO) {
     return this.authService.changePassword(user.id, data)
   }
+
+  @Post('confirm-email')
+  @HttpCode(HttpStatus.OK)
+  confirmEmail(@Body('token') token: string) {
+    return this.authService.confirmEmail(token)
+  }
 }
