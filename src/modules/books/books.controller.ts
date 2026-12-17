@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common'
-import type { User } from 'src/generated/prisma/browser'
 import { AuthenticatedUser } from 'src/common/decorators/authenticated-user.decorator'
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard'
+import type { User } from 'src/generated/prisma/browser'
 import { CreateBookDTO, UpdateBookDTO } from './books.dto'
 import { BooksService } from './books.service'
 
@@ -27,11 +27,7 @@ export class BooksController {
   }
 
   @Patch(':id')
-  update(
-    @Param('id', ParseUUIDPipe) bookId: string,
-    @Body() data: UpdateBookDTO,
-    @AuthenticatedUser() user: User,
-  ) {
+  update(@Param('id', ParseUUIDPipe) bookId: string, @Body() data: UpdateBookDTO, @AuthenticatedUser() user: User) {
     return this.booksService.update(bookId, user.id, data)
   }
 

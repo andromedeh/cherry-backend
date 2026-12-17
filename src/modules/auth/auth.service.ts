@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import * as bcrypt from 'bcrypt'
 import { PrismaService } from 'src/prisma.service'
@@ -16,48 +16,84 @@ export class AuthService {
   ) {}
 
   async signup(data: SignUpDTO) {
+    const normalizedEmail = data.email.trim().toLowerCase()
+    const existingUser = await this.usersService.findByEmail(normalizedEmail)
+
+    if (existingUser) {
+      throw new ConflictException('E-mail já cadastrado!')
+    }
+
     const hash = await bcrypt.hash(data.password, 12)
     const newUser = await this.prisma.user.create({
       data: {
-        ...data,
+        name: data.name.trim(),
+        email: normalizedEmail,
         password: hash,
       },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatarUrl: true,
+        isVerified: true,
+      },
     })
-    return {
-      token: this.jwtService.sign({
+
+    const activationToken = this.jwtService.sign(
+      {
         sub: newUser.id,
-      }),
+        email: newUser.email,
+        purpose: 'account_activation',
+      },
+      { expiresIn: '24h' },
+    )
+
+    await this.mailService.sendAccountActivation(newUser.email, newUser.name, activationToken)
+
+    return {
+      message: 'Cadastro realizado com sucesso! Ative seu e-mail para acessar a biblioteca.',
+      user: newUser,
     }
   }
 
   async signin(data: SignInDTO) {
-    const user = await this.usersService.findByEmail(data.email)
-    if (user && (await bcrypt.compare(data.password, user.password))) {
-      return {
-        token: this.jwtService.sign({
-          sub: user.id,
-        }),
-      }
+    const normalizedEmail = data.email.trim().toLowerCase()
+    const user = await this.usersService.findByEmail(normalizedEmail)
+
+    if (!user || !(await bcrypt.compare(data.password, user.password))) {
+      throw new UnauthorizedException('Credenciais inválidas!')
     }
-    throw new UnauthorizedException('Credenciais inválidas!')
+
+    if (!user.isVerified) {
+      throw new UnauthorizedException('Ative seu e-mail antes de fazer login!')
+    }
+
+    return {
+      token: this.jwtService.sign({
+        sub: user.id,
+      }),
+    }
   }
 
   async forgotPassword(email: string) {
     const user = await this.usersService.findByEmail(email)
 
     if (!user) {
-      throw new NotFoundException('User not found!')
+      throw new NotFoundException('Usuário não encontrado!')
     }
 
-    const token = this.jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      purpose: 'password_reset',
-    })
+    const token = this.jwtService.sign(
+      {
+        sub: user.id,
+        email: user.email,
+        purpose: 'password_reset',
+      },
+      { expiresIn: '15m' },
+    )
 
     await this.mailService.sendPasswordRequest(user.email, user.name, token)
     return {
-      message: 'Password request email sent',
+      message: 'Email de redefinição de senha enviado!',
     }
   }
 
@@ -84,10 +120,10 @@ export class AuthService {
           password: hash,
         },
       })
-      return { message: 'Password reset successfully' }
+      return { message: 'Senha atualizada!' }
     } catch (error) {
       console.log(error)
-      throw new BadRequestException('Invalid or expired token')
+      throw new BadRequestException('Token inválido ou expirado!')
     }
   }
 
@@ -97,13 +133,13 @@ export class AuthService {
     })
 
     if (!user) {
-      throw new NotFoundException('User not found!')
+      throw new NotFoundException('Usuário não encontrado!')
     }
 
     const valid = await bcrypt.compare(data.currentPassword, user.password)
 
     if (!valid) {
-      throw new UnauthorizedException('Current password is not')
+      throw new UnauthorizedException('Senha atual inválida.')
     }
 
     const hash = await bcrypt.hash(data.newPassword, 12)
@@ -113,6 +149,24 @@ export class AuthService {
       data: { password: hash },
     })
 
-    return { message: 'Password changed successfully' }
+    return { message: 'Senha atualizada!' }
+  }
+
+  async confirmEmail(token: string) {
+    try {
+      const payload = this.jwtService.verify(token)
+      if (payload.purpose !== 'account_activation') {
+        throw new BadRequestException('Token inválido.')
+      }
+
+      await this.prisma.user.update({
+        where: { id: payload.sub },
+        data: { isVerified: true },
+      })
+
+      return { message: 'E-mail confirmado com sucesso!' }
+    } catch {
+      throw new BadRequestException('Link de ativação inválido ou expirado.')
+    }
   }
 }

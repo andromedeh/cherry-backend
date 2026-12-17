@@ -9,6 +9,11 @@ export class ShelvesService {
   findAll(userId: string) {
     return this.prisma.shelf.findMany({
       where: { userId },
+      include: {
+        books: {
+          select: { id: true },
+        },
+      },
     })
   }
 
@@ -43,8 +48,7 @@ export class ShelvesService {
     await this.findById(shelfId, userId)
 
     const { bookIds, ...shelfData } = data
-    const ownedBookIds =
-      bookIds === undefined ? undefined : await this.getOwnedBookIds(bookIds, userId)
+    const ownedBookIds = bookIds === undefined ? undefined : await this.getOwnedBookIds(bookIds, userId)
 
     return this.prisma.shelf.update({
       where: { id: shelfId, userId },

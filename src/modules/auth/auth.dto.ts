@@ -1,11 +1,11 @@
-import { IsNotEmpty, IsString, MinLength } from 'class-validator'
+import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator'
 
 export class SignUpDTO {
   @IsString()
   @IsNotEmpty()
   name!: string
 
-  @IsString()
+  @IsEmail()
   @IsNotEmpty()
   email!: string
 
@@ -16,7 +16,7 @@ export class SignUpDTO {
 }
 
 export class SignInDTO {
-  @IsString()
+  @IsEmail()
   @IsNotEmpty()
   email!: string
 
@@ -26,7 +26,7 @@ export class SignInDTO {
 }
 
 export class ForgotPasswordDTO {
-  @IsString()
+  @IsEmail()
   @IsNotEmpty()
   email!: string
 }
